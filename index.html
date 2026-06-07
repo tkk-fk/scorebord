@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>スコアボード｜得点表示ツール</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FBF5EC;
+    --cream-deep:#F2E8D8;
+    --ink:#4A3F35;
+    --red:#E2594C;
+    --red-deep:#C9402F;
+    --blue:#3E83C2;
+    --blue-deep:#2C66A0;
+    --white:#FFFFFF;
+    --shadow:rgba(74,63,53,.22);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;overscroll-behavior:none;}
+  body{
+    font-family:"Zen Maru Gothic","BIZ UDPGothic",sans-serif;
+    background:var(--cream);
+    color:var(--ink);
+    min-height:100dvh;
+    user-select:none;-webkit-user-select:none;
+  }
+  /* dotted warm texture for depth */
+  .stage{
+    display:flex;
+    gap:clamp(8px,1.4vw,18px);
+    align-items:stretch;
+    height:100dvh;
+    padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px);
+  }
+
+  /* ===== team panel ===== */
+  .team{
+    flex:1 1 0;
+    border-radius:28px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:clamp(10px,2vw,22px);
+    position:relative;
+    box-shadow:0 10px 0 var(--shadow), 0 14px 24px rgba(0,0,0,.12);
+    overflow:hidden;
+  }
+  .team.red{background:linear-gradient(180deg,#EA6759,var(--red));}
+  .team.blue{background:linear-gradient(180deg,#4F90CE,var(--blue));}
+
+  .name{
+    width:90%;
+    text-align:center;
+    border:none;
+    background:transparent;
+    color:#fff;
+    font-family:inherit;
+    font-weight:700;
+    font-size:clamp(20px,3.2vw,34px);
+    padding:6px 4px;
+    border-radius:14px;
+    border-bottom:3px dashed rgba(255,255,255,.45);
+    outline:none;
+    text-shadow:0 2px 3px rgba(0,0,0,.18);
+  }
+  .name:focus{background:rgba(255,255,255,.18);border-bottom-color:rgba(255,255,255,.9);}
+
+  .score{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    color:#fff;
+    font-weight:900;
+    line-height:1;
+    font-size:clamp(90px,24vw,300px);
+    text-shadow:0 6px 0 rgba(0,0,0,.13), 0 10px 18px rgba(0,0,0,.18);
+    font-variant-numeric:tabular-nums;
+  }
+  .score.pop{animation:pop .32s ease;}
+  @keyframes pop{0%{transform:scale(1);}40%{transform:scale(1.18);}100%{transform:scale(1);}}
+
+  .plus{
+    width:100%;
+    border:none;
+    border-radius:22px;
+    background:#fff;
+    font-family:inherit;
+    font-weight:900;
+    font-size:clamp(40px,7vw,76px);
+    padding:clamp(14px,2.4vh,30px) 0;
+    cursor:pointer;
+    box-shadow:0 7px 0 rgba(0,0,0,.16);
+    transition:transform .06s, box-shadow .06s;
+    min-height:64px;
+  }
+  .team.red .plus{color:var(--red-deep);}
+  .team.blue .plus{color:var(--blue-deep);}
+  .plus:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.16);}
+
+  .minus{
+    position:absolute;
+    top:14px;
+    right:14px;
+    width:54px;height:54px;
+    border:3px solid rgba(255,255,255,.7);
+    border-radius:50%;
+    background:rgba(255,255,255,.16);
+    color:#fff;
+    font-family:inherit;font-weight:900;font-size:30px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    line-height:1;
+  }
+  .minus:active{background:rgba(255,255,255,.32);}
+
+  /* ===== center control column ===== */
+  .center{
+    flex:0 0 clamp(160px,20vw,260px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:clamp(8px,1.4vh,16px);
+    padding-top:6px;
+  }
+  .timer-box{
+    width:100%;
+    background:var(--cream-deep);
+    border-radius:24px;
+    padding:clamp(12px,2vh,20px) 10px;
+    text-align:center;
+    box-shadow:inset 0 3px 8px rgba(0,0,0,.06), 0 6px 0 var(--cream-deep);
+  }
+  .timer-label{font-size:clamp(13px,1.4vw,16px);font-weight:700;color:#9c8e7d;letter-spacing:.06em;}
+  .timer{
+    font-weight:900;
+    font-size:clamp(44px,7vw,82px);
+    line-height:1.05;
+    font-variant-numeric:tabular-nums;
+    color:var(--ink);
+    margin:2px 0 8px;
+  }
+  .timer-box.ended .timer{color:var(--red-deep);}
+  .timer-box.ended{animation:flash .7s steps(1) infinite;}
+  @keyframes flash{50%{background:#FBD9D2;}}
+  .ended-msg{display:none;font-weight:900;color:var(--red-deep);font-size:clamp(18px,2.4vw,26px);}
+  .timer-box.ended .ended-msg{display:block;}
+
+  .minrow{display:flex;gap:8px;justify-content:center;margin-bottom:8px;}
+  .minrow button{
+    flex:1;border:none;border-radius:14px;background:#fff;
+    font-family:inherit;font-weight:900;font-size:clamp(18px,2.4vw,26px);
+    padding:8px 0;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.12);color:var(--ink);
+  }
+  .minrow button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.12);}
+  .minrow button:disabled{opacity:.4;}
+
+  .startbtn{
+    width:100%;border:none;border-radius:18px;
+    font-family:inherit;font-weight:900;font-size:clamp(20px,2.6vw,30px);
+    padding:clamp(12px,2vh,18px) 0;cursor:pointer;color:#fff;
+    background:#5BB07A;box-shadow:0 6px 0 #4a9466;min-height:56px;
+  }
+  .startbtn.running{background:#E8A33C;box-shadow:0 6px 0 #c9862a;}
+  .startbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #4a9466;}
+
+  .ctrlrow{display:flex;gap:8px;width:100%;}
+  .ctrl{
+    flex:1;border:none;border-radius:16px;background:#fff;color:var(--ink);
+    font-family:inherit;font-weight:700;font-size:clamp(14px,1.6vw,18px);
+    line-height:1.15;
+    padding:0 6px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.12);
+    height:clamp(58px,9vh,76px);
+    display:flex;align-items:center;justify-content:center;text-align:center;
+  }
+  .ctrl:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.12);}
+  .ctrl.reset{color:var(--red-deep);}
+
+  /* reset confirm */
+  .confirm{
+    position:fixed;inset:0;background:rgba(74,63,53,.45);
+    display:none;align-items:center;justify-content:center;z-index:20;
+    padding:20px;
+  }
+  .confirm.show{display:flex;}
+  .confirm-box{
+    background:var(--cream);border-radius:24px;padding:28px 24px;text-align:center;
+    box-shadow:0 16px 40px rgba(0,0,0,.3);max-width:360px;width:100%;
+  }
+  .confirm-box p{font-weight:900;font-size:clamp(20px,3vw,26px);margin:0 0 20px;}
+  .confirm-btns{display:flex;gap:12px;}
+  .confirm-btns button{
+    flex:1;border:none;border-radius:16px;font-family:inherit;font-weight:900;
+    font-size:20px;padding:16px 0;cursor:pointer;color:#fff;min-height:56px;
+  }
+  .yes{background:var(--red);box-shadow:0 5px 0 var(--red-deep);}
+  .no{background:#9c8e7d;box-shadow:0 5px 0 #7e7264;}
+  .confirm-btns button:active{transform:translateY(3px);}
+
+  @media (max-width:560px){
+    .center{flex-basis:130px;}
+    .minus{width:44px;height:44px;font-size:24px;}
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <!-- RED -->
+    <section class="team red">
+      <input class="name" value="あかチーム" maxlength="8" aria-label="あかチームの名前" spellcheck="false">
+      <button class="minus" data-team="red" aria-label="あかチームをマイナス1">−</button>
+      <div class="score" id="scoreRed">0</div>
+      <button class="plus" data-team="red">＋１</button>
+    </section>
+
+    <!-- CENTER -->
+    <div class="center">
+      <div class="timer-box" id="timerBox">
+        <div class="timer-label">タイマー</div>
+        <div class="timer" id="timer">05:00</div>
+        <div class="ended-msg">しゅうりょう！</div>
+        <div class="minrow" id="minRow">
+          <button id="minDown">−1分</button>
+          <button id="minUp">＋1分</button>
+        </div>
+        <button class="startbtn" id="startBtn">スタート</button>
+      </div>
+      <div class="ctrlrow">
+        <button class="ctrl" id="timerReset">タイマー<br>もどす</button>
+        <button class="ctrl reset" id="scoreReset">とくてん<br>リセット</button>
+      </div>
+      <button class="ctrl" id="fsBtn" style="width:100%;flex:none;">ぜんがめん</button>
+    </div>
+
+    <!-- BLUE -->
+    <section class="team blue">
+      <input class="name" value="あおチーム" maxlength="8" aria-label="あおチームの名前" spellcheck="false">
+      <button class="minus" data-team="blue" aria-label="あおチームをマイナス1">−</button>
+      <div class="score" id="scoreBlue">0</div>
+      <button class="plus" data-team="blue">＋１</button>
+    </section>
+  </div>
+
+  <!-- reset confirm dialog (confirm() is blocked in sandboxed iframes) -->
+  <div class="confirm" id="confirmBox">
+    <div class="confirm-box">
+      <p>とくてんを 0 に<br>もどしますか？</p>
+      <div class="confirm-btns">
+        <button class="yes" id="confirmYes">はい</button>
+        <button class="no" id="confirmNo">やめる</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- score ---------- */
+  var scores = {red:0, blue:0};
+  var scoreEls = {red:document.getElementById('scoreRed'), blue:document.getElementById('scoreBlue')};
+
+  function render(team){
+    var el = scoreEls[team];
+    el.textContent = scores[team];
+    el.classList.remove('pop');
+    void el.offsetWidth;      // reflow to restart animation
+    el.classList.add('pop');
+  }
+  function change(team, delta){
+    scores[team] = Math.max(0, scores[team] + delta);
+    render(team);
+  }
+
+  document.querySelectorAll('.plus').forEach(function(b){
+    b.addEventListener('click', function(){ change(b.dataset.team, 1); });
+  });
+  document.querySelectorAll('.minus').forEach(function(b){
+    b.addEventListener('click', function(){ change(b.dataset.team, -1); });
+  });
+
+  /* keep editable name from triggering parent gestures */
+  document.querySelectorAll('.name').forEach(function(inp){
+    inp.addEventListener('focus', function(){ inp.select(); });
+  });
+
+  /* ---------- timer ---------- */
+  var baseSeconds = 300;      // last set value (default 5:00)
+  var timeLeft = 300;
+  var running = false;
+  var ended = false;
+  var ticker = null;
+
+  var timerEl   = document.getElementById('timer');
+  var timerBox  = document.getElementById('timerBox');
+  var startBtn  = document.getElementById('startBtn');
+  var minUp     = document.getElementById('minUp');
+  var minDown   = document.getElementById('minDown');
+
+  /* buzzer (synthesized — no external file) */
+  var audioCtx = null;
+  function ensureAudio(){
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state === 'suspended') audioCtx.resume();
+    }catch(e){}
+  }
+  function buzzer(){
+    if(!audioCtx) return;
+    var now = audioCtx.currentTime;
+    // 優しいチャイム：丸いサイン波の明るい和音（ド・ミ・ソ）をふんわり重ねる
+    var freqs = [523.25, 659.25, 783.99];   // C5 E5 G5
+    var master = audioCtx.createGain();
+    master.connect(audioCtx.destination);
+    freqs.forEach(function(f, i){
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.type = 'sine';                       // やわらかい音色
+      o.frequency.value = f;
+      o.connect(g); g.connect(master);
+      var t = now + i * 0.14;                 // 少しずらして「ティロン♪」
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.2, t + 0.07);          // ゆるやかな立ち上がり
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);   // ふんわり消える余韻
+      o.start(t); o.stop(t + 1.9);
+    });
+  }
+
+  function fmt(s){
+    var m = Math.floor(s/60), sec = s%60;
+    return (m<10?'0':'')+m + ':' + (sec<10?'0':'')+sec;
+  }
+  function paintTimer(){
+    timerEl.textContent = fmt(timeLeft);
+    var atReady = (!running && timeLeft === baseSeconds && !ended);
+    minUp.disabled   = !atReady;
+    minDown.disabled = !atReady || baseSeconds <= 60;
+  }
+  function tick(){
+    timeLeft--;
+    if(timeLeft <= 0){
+      timeLeft = 0;
+      stopTimer();
+      ended = true;
+      timerBox.classList.add('ended');
+      buzzer();
+    }
+    paintTimer();
+  }
+  function startTimer(){
+    if(timeLeft <= 0) return;
+    running = true;
+    startBtn.textContent = 'ストップ';
+    startBtn.classList.add('running');
+    ticker = setInterval(tick, 1000);
+    paintTimer();
+  }
+  function stopTimer(){
+    running = false;
+    startBtn.textContent = 'スタート';
+    startBtn.classList.remove('running');
+    clearInterval(ticker);
+    paintTimer();
+  }
+  startBtn.addEventListener('click', function(){
+    ensureAudio();
+    if(running) stopTimer(); else startTimer();
+  });
+  minUp.addEventListener('click', function(){
+    baseSeconds = Math.min(5940, baseSeconds + 60);
+    timeLeft = baseSeconds; paintTimer();
+  });
+  minDown.addEventListener('click', function(){
+    baseSeconds = Math.max(60, baseSeconds - 60);
+    timeLeft = baseSeconds; paintTimer();
+  });
+  document.getElementById('timerReset').addEventListener('click', function(){
+    stopTimer();
+    ended = false;
+    timerBox.classList.remove('ended');
+    timeLeft = baseSeconds;
+    paintTimer();
+  });
+  paintTimer();
+
+  /* ---------- score reset (inline confirm) ---------- */
+  var confirmBox = document.getElementById('confirmBox');
+  document.getElementById('scoreReset').addEventListener('click', function(){
+    confirmBox.classList.add('show');
+  });
+  document.getElementById('confirmNo').addEventListener('click', function(){
+    confirmBox.classList.remove('show');
+  });
+  document.getElementById('confirmYes').addEventListener('click', function(){
+    scores.red = 0; scores.blue = 0;
+    render('red'); render('blue');
+    confirmBox.classList.remove('show');
+  });
+
+  /* ---------- fullscreen ---------- */
+  document.getElementById('fsBtn').addEventListener('click', function(){
+    try{
+      if(!document.fullscreenElement){
+        (document.documentElement.requestFullscreen||function(){})();
+      }else{
+        (document.exitFullscreen||function(){})();
+      }
+    }catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
